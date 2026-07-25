@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Expediente Clínico de Clientes{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="mb-0">Reporte de Expediente Clínico de Clientes</h1>
+    <div>
+        <a href="{{ url_for('reportes.reportes_index') }}" class="btn btn-outline-secondary btn-sm">&larr; Volver a Reportes</a>
+        <a href="{{ url_for('reportes.reporte_expediente_clinico_pdf') }}" class="btn btn-danger btn-sm">📄 Descargar PDF</a>
+    </div>
+</div>
+
+<div class="table-responsive">
+<table class="table table-striped table-bordered align-middle bg-white">
+    <thead class="table-dark">
+        <tr>
+            <th>Cliente</th>
+            <th>Peso (kg)</th>
+            <th>Altura (m)</th>
+            <th>IMC</th>
+            <th>Instructor a cargo</th>
+            <th>Condiciones médicas</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in rows %}
+        <tr>
+            <td>{{ r.CLIENTE }}</td>
+            <td>{{ "%.1f"|format(r.PESO) if r.PESO is not none else "-" }}</td>
+            <td>{{ "%.2f"|format(r.ALTURA) if r.ALTURA is not none else "-" }}</td>
+            <td>{{ r.IMC if r.IMC is not none else "-" }}</td>
+            <td>{{ r.INSTRUCTOR }}</td>
+            <td class="small">{{ r.CONDICIONES }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted">No hay clientes registrados.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+<p class="text-muted small">Total de clientes: {{ rows|length }}</p>
+{% endblock %}

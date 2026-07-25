@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Concurrencia a Actividades{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="mb-0">Reporte Estadístico de Concurrencia a Actividades</h1>
+    <div>
+        <a href="{{ url_for('reportes.reportes_index') }}" class="btn btn-outline-secondary btn-sm">&larr; Volver a Reportes</a>
+        <a href="{{ url_for('reportes.reporte_concurrencia_actividades_excel') }}" class="btn btn-success btn-sm">📊 Descargar Excel</a>
+    </div>
+</div>
+
+<div class="table-responsive">
+<table class="table table-striped table-bordered align-middle bg-white">
+    <thead class="table-dark">
+        <tr>
+            <th>Actividad</th>
+            <th>Área</th>
+            <th>Horarios</th>
+            <th>Capacidad</th>
+            <th>Inscritos</th>
+            <th>Ocupación</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in rows %}
+        <tr>
+            <td>{{ r.NOMBRE }}</td>
+            <td>{{ r.AREA }}</td>
+            <td class="small">{{ r.HORARIOS }}</td>
+            <td>{{ r.CAPACIDAD if r.CAPACIDAD is not none else "-" }}</td>
+            <td>{{ r.INSCRITOS }}</td>
+            <td>
+                {% if r.OCUPACION_PCT is not none %}
+                <span class="badge {{ 'bg-danger' if r.OCUPACION_PCT >= 90 else ('bg-warning text-dark' if r.OCUPACION_PCT >= 60 else 'bg-success') }}">
+                    {{ r.OCUPACION_PCT }}%
+                </span>
+                {% else %}
+                <span class="text-muted">N/D</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted">No hay actividades registradas.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

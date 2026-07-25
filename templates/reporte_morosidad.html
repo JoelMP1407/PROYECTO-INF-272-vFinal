@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Morosidad y Vencimientos{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="mb-0">Reporte de Morosidad y Vencimientos</h1>
+    <div>
+        <a href="{{ url_for('reportes.reportes_index') }}" class="btn btn-outline-secondary btn-sm">&larr; Volver a Reportes</a>
+        <a href="{{ url_for('reportes.reporte_morosidad_pdf') }}" class="btn btn-danger btn-sm">📄 Descargar PDF</a>
+    </div>
+</div>
+<p class="text-muted">Clientes cuya membresía más reciente ya venció. Útil para control de acceso en recepción.</p>
+
+<div class="table-responsive">
+<table class="table table-striped table-bordered align-middle bg-white">
+    <thead class="table-dark">
+        <tr>
+            <th>Cliente</th>
+            <th>Membresía</th>
+            <th>Fecha Inicio</th>
+            <th>Fecha Vencimiento</th>
+            <th>Días Vencido</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in rows %}
+        <tr>
+            <td>{{ r.CLIENTE }}</td>
+            <td>{{ r.MEMBRESIA or "-" }}</td>
+            <td>{{ r.FECHA_INI.strftime('%d/%m/%Y') if r.FECHA_INI else "-" }}</td>
+            <td>{{ r.FECHA_FIN.strftime('%d/%m/%Y') if r.FECHA_FIN else "-" }}</td>
+            <td><span class="badge bg-danger">{{ r.DIAS_VENCIDO|int }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted">No hay clientes morosos. 🎉</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+<p class="text-muted small">Total de clientes morosos: {{ rows|length }}</p>
+{% endblock %}

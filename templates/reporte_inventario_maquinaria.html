@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Inventario Físico de Maquinaria{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="mb-0">Reporte de Inventario Físico de Maquinaria</h1>
+    <div>
+        <a href="{{ url_for('reportes.reportes_index') }}" class="btn btn-outline-secondary btn-sm">&larr; Volver a Reportes</a>
+        <a href="{{ url_for('reportes.reporte_inventario_maquinaria_excel') }}" class="btn btn-success btn-sm">📊 Descargar Excel</a>
+    </div>
+</div>
+
+<div class="table-responsive">
+<table class="table table-striped table-bordered align-middle bg-white">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Marca</th>
+            <th>Músculo Objetivo</th>
+            <th>Área</th>
+            <th>Estado</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in rows %}
+        <tr>
+            <td>{{ r.ID_MAQUINA }}</td>
+            <td>{{ r.NOMBRE }}</td>
+            <td>{{ r.MARCA }}</td>
+            <td>{{ r.MUSCULO_OBJETIVO or "-" }}</td>
+            <td>{{ r.AREA }}</td>
+            <td><span class="badge bg-success">{{ r.ESTADO }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted">No hay máquinas registradas.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+<p class="text-muted small">Total de máquinas: {{ rows|length }}</p>
+{% endblock %}

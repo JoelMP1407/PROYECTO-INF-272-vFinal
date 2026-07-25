@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Asignación y Equipamiento de Mantenimiento{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="mb-0">Reporte de Asignación y Equipamiento de Mantenimiento</h1>
+    <div>
+        <a href="{{ url_for('reportes.reportes_index') }}" class="btn btn-outline-secondary btn-sm">&larr; Volver a Reportes</a>
+        <a href="{{ url_for('reportes.reporte_mantenimiento_asignacion_pdf') }}" class="btn btn-danger btn-sm">📄 Descargar PDF</a>
+    </div>
+</div>
+
+<div class="table-responsive">
+<table class="table table-striped table-bordered align-middle bg-white">
+    <thead class="table-dark">
+        <tr>
+            <th>Técnico</th>
+            <th>Horario</th>
+            <th>Áreas Asignadas</th>
+            <th>Nro. Materiales</th>
+            <th>Materiales</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in rows %}
+        <tr>
+            <td>{{ r.TECNICO }}</td>
+            <td>{{ r.ENTRADA or "-" }} a {{ r.SALIDA or "-" }}</td>
+            <td class="small">{{ r.AREAS_ASIGNADAS }}</td>
+            <td><span class="badge bg-primary">{{ r.NUM_MATERIALES }}</span></td>
+            <td class="small">{{ r.MATERIALES }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted">No hay personal de mantenimiento registrado.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

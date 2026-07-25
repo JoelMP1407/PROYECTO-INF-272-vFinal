@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Reporte de Ocupación de Casilleros{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="mb-0">Reporte de Ocupación de Casilleros</h1>
+    <div>
+        <a href="{{ url_for('crud.list_entity', entity_key='casillero') }}" class="btn btn-outline-secondary btn-sm">&larr; Volver</a>
+        <a href="{{ url_for('reportes.reporte_casilleros_pdf') }}" class="btn btn-danger btn-sm">📄 Descargar PDF</a>
+        <a href="{{ url_for('reportes.reporte_casilleros_excel') }}" class="btn btn-success btn-sm">📊 Descargar Excel</a>
+    </div>
+</div>
+
+<div class="row row-cols-3 g-3 mb-3">
+    <div class="col">
+        <div class="card text-center shadow-sm">
+            <div class="card-body py-2">
+                <div class="fs-4 fw-bold">{{ total }}</div>
+                <div class="text-muted small">Total de casilleros</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card text-center shadow-sm border-danger">
+            <div class="card-body py-2">
+                <div class="fs-4 fw-bold text-danger">{{ ocupados }}</div>
+                <div class="text-muted small">Ocupados</div>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card text-center shadow-sm border-success">
+            <div class="card-body py-2">
+                <div class="fs-4 fw-bold text-success">{{ libres }}</div>
+                <div class="text-muted small">Libres</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="table-responsive">
+<table class="table table-striped table-bordered align-middle bg-white">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Tamaño</th>
+            <th>Estado</th>
+            <th>Socio Responsable</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in rows %}
+        <tr>
+            <td>{{ r.ID_CASILLERO }}</td>
+            <td>{{ r.TAMANIO or "-" }}</td>
+            <td>
+                {% if r.ESTADO == "Ocupado" %}
+                <span class="badge bg-danger">Ocupado</span>
+                {% else %}
+                <span class="badge bg-success">Libre</span>
+                {% endif %}
+            </td>
+            <td>{{ r.SOCIO }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center text-muted">No hay casilleros registrados.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Catálogo de Productos y Precios{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="mb-0">Catálogo Oficial de Productos y Precios</h1>
+    <div>
+        <a href="{{ url_for('reportes.reportes_index') }}" class="btn btn-outline-secondary btn-sm">&larr; Volver a Reportes</a>
+        <a href="{{ url_for('reportes.reporte_catalogo_productos_pdf') }}" class="btn btn-danger btn-sm">📄 Descargar PDF</a>
+    </div>
+</div>
+
+<div class="row row-cols-1 row-cols-md-3 g-3">
+    {% for r in rows %}
+    <div class="col">
+        <div class="card h-100 shadow-sm text-center">
+            <div class="card-body">
+                <h5 class="card-title">{{ r.NOMBRE }}</h5>
+                <p class="text-muted mb-1">{{ r.PESO_FMT }}</p>
+                <p class="fs-4 fw-bold text-success">{{ r.PRECIO_FMT }}</p>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <p class="text-center text-muted">No hay productos registrados.</p>
+    {% endfor %}
+</div>
+{% endblock %}
