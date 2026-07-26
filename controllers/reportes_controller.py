@@ -13,6 +13,7 @@
 # correspondiente (casillero / ofrece_sesion) según permissions.py.
 
 import io
+import re
 from datetime import date, datetime
 
 from flask import (
@@ -165,6 +166,22 @@ REPORTS = [
         "entity": "suplemento",
         "endpoint": "reportes.reporte_catalogo_productos",
     },
+    {
+        "grupo": "Recursos Humanos",
+        "titulo": "Reporte de Masa Salarial por Turno",
+        "descripcion": "Sueldos agrupados por turno (Mañana/Tarde/Noche) según la hora de entrada de cada trabajador.",
+        "formatos": ["PDF", "Excel"],
+        "entity": "trabajador",
+        "endpoint": "reportes.reporte_masa_salarial",
+    },
+    {
+        "grupo": "Recursos Humanos",
+        "titulo": "Directorio Telefónico",
+        "descripcion": "Listado de contactos con un registro por cada teléfono registrado.",
+        "formatos": ["PDF", "Excel"],
+        "entity": "fono_persona",
+        "endpoint": "reportes.reporte_directorio_telefonico",
+    },
 ]
 
 
@@ -216,7 +233,7 @@ def _query_casilleros():
         LEFT JOIN PERSONA p ON c.CI = p.CI
         ORDER BY c.ID_CASILLERO
     """
-    _, rows = db.run_query(sql)
+    _, rows, _ = db.run_query(sql)
     for r in rows:
         r["ESTADO"] = "Ocupado" if r.get("CI") is not None else "Libre"
         r["SOCIO"] = r.get("SOCIO") or "-"
@@ -270,19 +287,19 @@ def reporte_casilleros_excel():
 
 def _query_sesiones(fecha):
     sql = """
-        SELECT o.ID_OFRECE,
-               o.HORA,
-               o.COSTO,
-               o.FECHA,
-               pc.NOMBRE || ' ' || pc.PATERNO AS CLIENTE,
-               pr.NOMBRE || ' ' || pr.PATERNO AS RECEPCIONISTA
-        FROM OFRECE_SESION o
-        LEFT JOIN PERSONA pc ON o.CI_C = pc.CI
-        LEFT JOIN PERSONA pr ON o.CI_R = pr.CI
-        WHERE o.FECHA = :fecha
-        ORDER BY o.HORA
+            SELECT o.ID_OFRECE,
+                o.HORA,
+                o.COSTO,
+                o.FECHA,
+                pc.NOMBRE || ' ' || pc.PATERNO AS CLIENTE,
+                pr.NOMBRE || ' ' || pr.PATERNO AS RECEPCIONISTA
+            FROM OFRECE_SESION o
+            LEFT JOIN PERSONA pc ON o.CI_C = pc.CI
+            LEFT JOIN PERSONA pr ON o.CI_R = pr.CI
+            WHERE o.FECHA = :fecha
+            ORDER BY o.HORA
     """
-    _, rows = db.run_query(sql, {"fecha": fecha})
+    _, rows, _ = db.run_query(sql, {"fecha": fecha})
     return rows
 
 
@@ -340,7 +357,7 @@ def _query_expediente_clinico(rol, ci_propio=None):
     if rol == "CLIENTE":
         where = "WHERE c.CI = :ci"
         params["ci"] = ci_propio
-    _, rows = db.run_query(sql.format(where=where), params)
+    _, rows, _ = db.run_query(sql.format(where=where), params)
     for r in rows:
         if r.get("PESO") is not None and r.get("ALTURA"):
             try:
@@ -393,7 +410,7 @@ def _query_carga_instructores():
         GROUP BY i.CI, p.NOMBRE, p.PATERNO, i.CERTIFICACION, i.ANIOS_EXPERIENCIA
         ORDER BY NUM_CLIENTES DESC, INSTRUCTOR
     """
-    _, rows = db.run_query(sql)
+    _, rows, _ = db.run_query(sql)
     for r in rows:
         r["CERTIFICACION"] = r.get("CERTIFICACION") or "-"
     return rows
@@ -454,7 +471,7 @@ def _query_cierre_caja(fecha):
         JOIN PERSONA p ON r.CI = p.CI
         WHERE pg.FECHA_INI = :fecha
     """
-    _, rows = db.run_query(sql, {"fecha": fecha})
+    _, rows, _ = db.run_query(sql, {"fecha": fecha})
 
     resumen = {}
     for r in rows:
@@ -528,7 +545,7 @@ def _query_morosidad():
         AND pg.FECHA_FIN < TRUNC(SYSDATE)
         ORDER BY DIAS_VENCIDO DESC
     """
-    _, rows = db.run_query(sql)
+    _, rows, _ = db.run_query(sql)
     return rows
 
 
@@ -564,7 +581,7 @@ def _query_inventario_maquinaria():
         LEFT JOIN AREA a ON m.ID_AREA = a.ID_AREA
         ORDER BY a.DESCRIPCION NULLS LAST, m.NOMBRE
     """
-    _, rows = db.run_query(sql)
+    _, rows, _ = db.run_query(sql)
     for r in rows:
         r["AREA"] = r.get("AREA") or "Sin área asignada"
         r["MARCA"] = r.get("MARCA") or "-"
@@ -610,7 +627,7 @@ def _query_mantenimiento_asignacion():
         JOIN PERSONA p ON t.CI = p.CI
         ORDER BY p.PATERNO, p.NOMBRE
     """
-    _, rows = db.run_query(sql)
+    _, rows, _ = db.run_query(sql)
     for r in rows:
         r["MATERIALES"] = r.get("MATERIALES") or "Sin materiales asignados"
         r["AREAS_ASIGNADAS"] = r.get("AREAS_ASIGNADAS") or "Sin áreas asignadas"
@@ -655,12 +672,12 @@ def _query_asistencia_clases(id_actividad=None):
     if id_actividad:
         where = "WHERE act.ID_ACTIVIDAD = :id_actividad"
         params["id_actividad"] = id_actividad
-    _, rows = db.run_query(sql.format(where=where), params)
+    _, rows, _ = db.run_query(sql.format(where=where), params)
     return rows
 
 
 def _query_actividades_catalogo():
-    _, rows = db.run_query("SELECT ID_ACTIVIDAD, NOMBRE FROM ACTIVIDAD ORDER BY NOMBRE")
+    _, rows, _ = db.run_query("SELECT ID_ACTIVIDAD, NOMBRE FROM ACTIVIDAD ORDER BY NOMBRE")
     return rows
 
 
@@ -703,7 +720,7 @@ def _query_concurrencia_actividades():
         LEFT JOIN AREA a ON act.ID_AREA = a.ID_AREA
         ORDER BY act.NOMBRE
     """
-    _, rows = db.run_query(sql)
+    _, rows, _ = db.run_query(sql)
     for r in rows:
         r["AREA"] = r.get("AREA") or "-"
         r["HORARIOS"] = r.get("HORARIOS") or "Sin horario definido"
@@ -753,7 +770,7 @@ def _query_ventas_tienda(fecha=None):
     if fecha:
         where = "WHERE v.FECHA_VENTA = :fecha"
         params["fecha"] = fecha
-    _, rows = db.run_query(sql.format(where=where), params)
+    _, rows, _ = db.run_query(sql.format(where=where), params)
     for r in rows:
         r["RECEPCIONISTA"] = r.get("RECEPCIONISTA") or "-"
     return rows
@@ -802,7 +819,7 @@ def reporte_ventas_tienda_excel():
 
 def _query_catalogo_productos():
     sql = "SELECT ID_SUPLEMENTO, NOMBRE, PESO, PRECIO FROM SUPLEMENTO ORDER BY NOMBRE"
-    _, rows = db.run_query(sql)
+    _, rows, _ = db.run_query(sql)
     for r in rows:
         r["PESO_FMT"] = f"{r['PESO']:g} g" if r.get("PESO") is not None else "-"
         r["PRECIO_FMT"] = f"Bs {float(r['PRECIO']):,.2f}" if r.get("PRECIO") is not None else "-"
@@ -824,6 +841,146 @@ def reporte_catalogo_productos_pdf():
     return send_file(
         buf, mimetype="application/pdf", as_attachment=True,
         download_name=f"catalogo_productos_{date.today().isoformat()}.pdf",
+    )
+
+
+# =====================================================================
+# 13) Reporte de Masa Salarial por Turno (según hora de entrada)
+# =====================================================================
+
+ORDEN_TURNOS = ["Mañana", "Tarde", "Noche", "Sin turno definido"]
+
+
+def _turno_por_entrada(entrada):
+    """Clasifica a un trabajador en Mañana/Tarde/Noche según su hora de
+    entrada (columna ENTRADA de TRABAJADOR, guardada como texto libre,
+    p.ej. '08:00', '14:30', '22:00')."""
+    if not entrada:
+        return "Sin turno definido"
+    m = re.match(r"\s*(\d{1,2})", str(entrada))
+    if not m:
+        return "Sin turno definido"
+    hora = int(m.group(1))
+    if 6 <= hora <= 11:
+        return "Mañana"
+    elif 12 <= hora <= 17:
+        return "Tarde"
+    else:
+        return "Noche"
+
+
+def _query_masa_salarial():
+    sql = """
+        SELECT t.CI, t.ENTRADA, t.SALIDA, t.SUELDO,
+               p.NOMBRE || ' ' || p.PATERNO ||
+                   CASE WHEN p.MATERNO IS NOT NULL THEN ' ' || p.MATERNO ELSE '' END AS TRABAJADOR
+        FROM TRABAJADOR t
+        JOIN PERSONA p ON t.CI = p.CI
+        ORDER BY p.PATERNO, p.NOMBRE
+    """
+    _, rows, _ = db.run_query(sql)
+
+    resumen = {t: {"TURNO": t, "NUM_TRABAJADORES": 0, "MASA_SALARIAL": 0.0} for t in ORDEN_TURNOS}
+    for r in rows:
+        r["TURNO"] = _turno_por_entrada(r.get("ENTRADA"))
+        sueldo = float(r["SUELDO"]) if r.get("SUELDO") is not None else 0.0
+        r["SUELDO"] = sueldo
+        r["ENTRADA"] = r.get("ENTRADA") or "-"
+        r["SALIDA"] = r.get("SALIDA") or "-"
+        resumen[r["TURNO"]]["NUM_TRABAJADORES"] += 1
+        resumen[r["TURNO"]]["MASA_SALARIAL"] += sueldo
+
+    # Ordenar el detalle por turno (en el orden fijo) y luego por nombre.
+    rows.sort(key=lambda r: (ORDEN_TURNOS.index(r["TURNO"]), r["TRABAJADOR"]))
+    resumen_list = [resumen[t] for t in ORDEN_TURNOS if resumen[t]["NUM_TRABAJADORES"] > 0]
+    return resumen_list, rows
+
+
+@reportes_bp.route("/masa-salarial")
+def reporte_masa_salarial():
+    _forbid_unless_can("trabajador")
+    resumen, detalle = _query_masa_salarial()
+    total_general = sum(r["MASA_SALARIAL"] for r in resumen)
+    return render_template(
+        "reporte_masa_salarial.html",
+        resumen=resumen,
+        detalle=detalle,
+        total_general=total_general,
+    )
+
+
+@reportes_bp.route("/masa-salarial/pdf")
+def reporte_masa_salarial_pdf():
+    _forbid_unless_can("trabajador")
+    resumen, detalle = _query_masa_salarial()
+    buf = _pdf_masa_salarial(resumen, detalle)
+    return send_file(
+        buf, mimetype="application/pdf", as_attachment=True,
+        download_name=f"masa_salarial_{date.today().isoformat()}.pdf",
+    )
+
+
+@reportes_bp.route("/masa-salarial/excel")
+def reporte_masa_salarial_excel():
+    _forbid_unless_can("trabajador")
+    resumen, detalle = _query_masa_salarial()
+    buf = _excel_masa_salarial(resumen, detalle)
+    return send_file(
+        buf, mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        as_attachment=True,
+        download_name=f"masa_salarial_{date.today().isoformat()}.xlsx",
+    )
+
+
+# =====================================================================
+# 14) Directorio Telefónico (un registro por teléfono)
+# =====================================================================
+
+def _query_directorio_telefonico():
+    sql = """
+        SELECT f.ID_FONO_PERSONA, f.FONO, p.CI,
+               p.NOMBRE || ' ' || p.PATERNO ||
+                   CASE WHEN p.MATERNO IS NOT NULL THEN ' ' || p.MATERNO ELSE '' END AS PERSONA,
+               CASE WHEN cl.CI IS NOT NULL THEN 'Cliente'
+                    WHEN tr.CI IS NOT NULL THEN 'Trabajador'
+                    ELSE '-' END AS TIPO
+        FROM FONO_PERSONA f
+        JOIN PERSONA p ON f.CI = p.CI
+        LEFT JOIN CLIENTE cl ON cl.CI = p.CI
+        LEFT JOIN TRABAJADOR tr ON tr.CI = p.CI
+        ORDER BY p.PATERNO, p.NOMBRE, f.FONO
+    """
+    _, rows, _ = db.run_query(sql)
+    return rows
+
+
+@reportes_bp.route("/directorio-telefonico")
+def reporte_directorio_telefonico():
+    _forbid_unless_can("fono_persona")
+    rows = _query_directorio_telefonico()
+    return render_template("reporte_directorio_telefonico.html", rows=rows)
+
+
+@reportes_bp.route("/directorio-telefonico/pdf")
+def reporte_directorio_telefonico_pdf():
+    _forbid_unless_can("fono_persona")
+    rows = _query_directorio_telefonico()
+    buf = _pdf_directorio_telefonico(rows)
+    return send_file(
+        buf, mimetype="application/pdf", as_attachment=True,
+        download_name=f"directorio_telefonico_{date.today().isoformat()}.pdf",
+    )
+
+
+@reportes_bp.route("/directorio-telefonico/excel")
+def reporte_directorio_telefonico_excel():
+    _forbid_unless_can("fono_persona")
+    rows = _query_directorio_telefonico()
+    buf = _excel_directorio_telefonico(rows)
+    return send_file(
+        buf, mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        as_attachment=True,
+        download_name=f"directorio_telefonico_{date.today().isoformat()}.xlsx",
     )
 
 
@@ -1377,5 +1534,130 @@ def _pdf_catalogo_productos(rows):
     elems.append(table)
 
     doc.build(elems)
+    buf.seek(0)
+    return buf
+
+
+# ---------- 13) Masa Salarial por Turno (PDF/Excel) ----------
+
+def _pdf_masa_salarial(resumen, detalle):
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.units import cm
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.platypus import SimpleDocTemplate, Table, Paragraph, Spacer
+
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buf, pagesize=letter, title="Masa Salarial por Turno",
+        topMargin=1.5 * cm, bottomMargin=1.5 * cm,
+    )
+    styles = getSampleStyleSheet()
+
+    elems = [
+        Paragraph("Reporte de Masa Salarial por Turno", styles["Title"]),
+        Paragraph(f"Generado el {date.today().strftime('%d/%m/%Y')}", styles["Normal"]),
+        Spacer(1, 0.5 * cm),
+        Paragraph("Resumen por turno", styles["Heading3"]),
+    ]
+
+    data_resumen = [["Turno", "Nro. Trabajadores", "Masa Salarial (Bs)"]]
+    for r in resumen:
+        data_resumen.append([r["TURNO"], str(r["NUM_TRABAJADORES"]), f"{r['MASA_SALARIAL']:,.2f}"])
+    table_resumen = Table(data_resumen, repeatRows=1, colWidths=[6 * cm, 5 * cm, 5 * cm])
+    table_resumen.setStyle(_pdf_table_style())
+    elems.append(table_resumen)
+    elems.append(Spacer(1, 0.7 * cm))
+
+    elems.append(Paragraph("Detalle por trabajador", styles["Heading3"]))
+    data_detalle = [["Trabajador", "Entrada", "Salida", "Turno", "Sueldo (Bs)"]]
+    for r in detalle:
+        data_detalle.append([
+            r["TRABAJADOR"], r["ENTRADA"], r["SALIDA"], r["TURNO"], f"{r['SUELDO']:,.2f}",
+        ])
+    table_detalle = Table(data_detalle, repeatRows=1, colWidths=[6 * cm, 2.5 * cm, 2.5 * cm, 2.5 * cm, 2.5 * cm])
+    table_detalle.setStyle(_pdf_table_style())
+    elems.append(table_detalle)
+    elems.append(Spacer(1, 0.6 * cm))
+
+    total_general = sum(r["MASA_SALARIAL"] for r in resumen)
+    elems.append(Paragraph(
+        f"Total de trabajadores: {len(detalle)} &nbsp;|&nbsp; Masa salarial total: Bs {total_general:,.2f}",
+        styles["Normal"],
+    ))
+
+    doc.build(elems)
+    buf.seek(0)
+    return buf
+
+
+def _excel_masa_salarial(resumen, detalle):
+    from openpyxl import Workbook
+    wb = Workbook()
+
+    ws1 = wb.active
+    ws1.title = "Resumen por Turno"
+    _excel_headered(ws1, ["Turno", "Nro. Trabajadores", "Masa Salarial (Bs)"])
+    for r in resumen:
+        ws1.append([r["TURNO"], r["NUM_TRABAJADORES"], round(r["MASA_SALARIAL"], 2)])
+    _excel_autosize(ws1)
+
+    ws2 = wb.create_sheet("Detalle por Trabajador")
+    _excel_headered(ws2, ["Trabajador", "Entrada", "Salida", "Turno", "Sueldo (Bs)"])
+    for r in detalle:
+        ws2.append([r["TRABAJADOR"], r["ENTRADA"], r["SALIDA"], r["TURNO"], round(r["SUELDO"], 2)])
+    _excel_autosize(ws2)
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return buf
+
+
+# ---------- 14) Directorio Telefónico (PDF/Excel) ----------
+
+def _pdf_directorio_telefonico(rows):
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.units import cm
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.platypus import SimpleDocTemplate, Table, Paragraph, Spacer
+
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buf, pagesize=letter, title="Directorio Telefónico",
+        topMargin=1.5 * cm, bottomMargin=1.5 * cm,
+    )
+    styles = getSampleStyleSheet()
+
+    elems = [
+        Paragraph("Directorio Telefónico", styles["Title"]),
+        Paragraph(f"Generado el {date.today().strftime('%d/%m/%Y')}", styles["Normal"]),
+        Spacer(1, 0.5 * cm),
+    ]
+
+    data = [["CI", "Nombre", "Tipo", "Teléfono"]]
+    for r in rows:
+        data.append([str(r["CI"]), r["PERSONA"], r["TIPO"], str(r["FONO"])])
+    table = Table(data, repeatRows=1, colWidths=[2.5 * cm, 6.5 * cm, 3 * cm, 3.5 * cm])
+    table.setStyle(_pdf_table_style())
+    elems.append(table)
+    elems.append(Spacer(1, 0.6 * cm))
+    elems.append(Paragraph(f"Total de teléfonos registrados: {len(rows)}", styles["Normal"]))
+
+    doc.build(elems)
+    buf.seek(0)
+    return buf
+
+
+def _excel_directorio_telefonico(rows):
+    from openpyxl import Workbook
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Directorio Telefónico"
+    _excel_headered(ws, ["CI", "Nombre", "Tipo", "Teléfono"])
+    for r in rows:
+        ws.append([r["CI"], r["PERSONA"], r["TIPO"], r["FONO"]])
+    _excel_autosize(ws)
+    buf = io.BytesIO()
+    wb.save(buf)
     buf.seek(0)
     return buf

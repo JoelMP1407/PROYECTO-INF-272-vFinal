@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Directorio Telefónico{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h1 class="mb-0">Directorio Telefónico</h1>
+    <div>
+        <a href="{{ url_for('crud.list_entity', entity_key='fono_persona') }}" class="btn btn-outline-secondary btn-sm">&larr; Volver</a>
+        <a href="{{ url_for('reportes.reporte_directorio_telefonico_pdf') }}" class="btn btn-danger btn-sm">📄 Descargar PDF</a>
+        <a href="{{ url_for('reportes.reporte_directorio_telefonico_excel') }}" class="btn btn-success btn-sm">📊 Descargar Excel</a>
+    </div>
+</div>
+
+<div class="table-responsive">
+<table class="table table-striped table-bordered align-middle bg-white">
+    <thead class="table-dark">
+        <tr>
+            <th>CI</th>
+            <th>Nombre</th>
+            <th>Tipo</th>
+            <th>Teléfono</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in rows %}
+        <tr>
+            <td>{{ r.CI }}</td>
+            <td>{{ r.PERSONA }}</td>
+            <td>
+                {% if r.TIPO == "Cliente" %}
+                <span class="badge bg-info text-dark">Cliente</span>
+                {% elif r.TIPO == "Trabajador" %}
+                <span class="badge bg-secondary">Trabajador</span>
+                {% else %}
+                <span class="badge bg-light text-dark">-</span>
+                {% endif %}
+            </td>
+            <td>{{ r.FONO }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="text-center text-muted">No hay teléfonos registrados.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+<p class="text-end fw-bold">Total de teléfonos: {{ rows|length }}</p>
+{% endblock %}

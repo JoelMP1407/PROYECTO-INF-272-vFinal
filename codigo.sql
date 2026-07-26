@@ -227,3 +227,24 @@ Create table asiste(
     CONSTRAINT asiste_fk2 FOREIGN KEY (ci) REFERENCES Cliente(ci) enable
 );
 
+-- Cliente 2001 ya asiste a la actividad 1 -> le agregamos una segunda actividad distinta
+insert into asiste values(7,2,2001);
+
+-- Cliente 2003 ya asiste a la actividad 3 -> le agregamos otra
+insert into asiste values(8,4,2003);
+
+-- Cliente 2005 ya asiste a la actividad 1 -> le agregamos otra
+insert into asiste values(9,3,2005);
+
+Begin
+-- Nueva persona (instructor sin actividades organizadas)
+insert into persona values(1011,'Rodrigo','Vargas','Salinas',to_date('14/06/1991','dd/mm/yyyy'),'M');
+
+-- Debe existir en TRABAJADOR antes de poder ser INSTRUCTOR
+insert into trabajador values(1011,'14:00','06:00',3300);
+
+-- Instructor sin registros en ORGANIZA
+insert into instructor values(1011,'Certificacion Internacional CrossFit',3);
+End;
+
+insert into organiza values(1002,1,to_date('01/08/2026','dd/mm/yyyy'),'09:00');
