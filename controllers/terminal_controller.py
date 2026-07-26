@@ -1,6 +1,6 @@
 import time
 from flask import Blueprint, render_template, request, flash
-from models.db import get_connection # Asegúrate de importar tu función de conexión a Oracle
+from models.db import get_connection
 
 terminal_bp = Blueprint('terminal', __name__)
 
@@ -26,13 +26,11 @@ def consola_sql():
                 cursor.execute(sql_query)
                 tiempo_ms = round((time.time() - inicio) * 1000, 2)
                 
-                # Si la consulta devuelve filas (SELECT)
                 if cursor.description:
                     es_select = True
                     columnas = [col[0] for col in cursor.description]
                     resultados = cursor.fetchall()
                 else:
-                    # Es una sentencia DML (INSERT, UPDATE, DELETE)
                     filas_afectadas = cursor.rowcount
                     conn.commit()
                     

@@ -1,14 +1,5 @@
--- ============================================================
--- MODULO: Personal y Usuarios (version simplificada, estilo workbook)
--- Tablas: PERSONA, FONO_PERSONA, TRABAJADOR, USUARIO
--- ============================================================
 
--- ============================================================
--- CONSULTAS SQL
--- ============================================================
 
--- Consulta 1: Personas que son trabajadores, con sus telefonos
--- (version simple: un renglon por telefono, sin LISTAGG)
 SELECT pe.ci,
        pe.nombre || ' ' || pe.paterno || ' ' || pe.materno AS nombre_completo,
        fp.fono
@@ -19,7 +10,6 @@ ORDER BY pe.ci;
 
 
 
--- Consulta 2: Trabajadores con sueldo mayor al promedio, con su cargo
 SELECT t.ci,
        pe.nombre || ' ' || pe.paterno AS nombre,
        t.sueldo,
@@ -35,12 +25,7 @@ JOIN INSTRUCTOR i ON i.ci = t.ci
 WHERE t.sueldo > (SELECT AVG(sueldo) FROM TRABAJADOR)
 ORDER BY t.sueldo DESC;
 
--- Notas:
--- Con JOIN normal, esta version solo muestra a los trabajadores que SI son
--- instructores. Si necesitas ver recepcionistas o mantenimiento, se repite
--- la misma consulta cambiando INSTRUCTOR por RECEPCIONISTA o MANTENIMIENTO.
 
--- Consulta 3: Trabajadores por rango de horario
 SELECT t.ci,
        pe.nombre || ' ' || pe.paterno AS nombre,
        t.entrada,
@@ -51,8 +36,6 @@ WHERE t.entrada BETWEEN '07:00' AND '10:00'
   AND t.salida  BETWEEN '15:00' AND '19:00'
 ORDER BY t.entrada;
 
--- Consulta 4: Conteo de personas por genero y rango de edad
--- (se calcula el rango en una subconsulta para no repetir el CASE en el GROUP BY)
 SELECT sexo, rango_edad, COUNT(*) AS cantidad
 FROM (
     SELECT pe.sexo,
@@ -68,7 +51,6 @@ FROM (
 GROUP BY sexo, rango_edad
 ORDER BY sexo, rango_edad;
 
--- Consulta 5: Usuarios activos con su rol
 SELECT u.id_usuario,
        u.username,
        u.rol,
@@ -78,7 +60,6 @@ JOIN PERSONA pe ON pe.ci = u.ci
 WHERE u.activo = 1
 ORDER BY u.rol, u.username;
 
--- Consulta 6: Trabajadores que cumplen anios en el mes actual
 SELECT t.ci,
        pe.nombre || ' ' || pe.paterno AS nombre,
        pe.fecha_nac
@@ -87,8 +68,6 @@ JOIN PERSONA pe ON pe.ci = t.ci
 WHERE TO_CHAR(pe.fecha_nac, 'MM') = TO_CHAR(SYSDATE, 'MM')
 ORDER BY TO_CHAR(pe.fecha_nac, 'DD');
 
--- Consulta 7: Top 5 sueldos
--- (sin RANK() OVER: se ordena y se limita con ROWNUM, mas basico)
 SELECT *
 FROM (
     SELECT t.ci,
@@ -101,9 +80,6 @@ FROM (
 WHERE ROWNUM <= 5;
 
 
--- ============================================================
--- TABLA DE APOYO: historial de cambios de sueldo
--- ============================================================
 CREATE TABLE HIST_SUELDOS (
     id_hist         NUMBER PRIMARY KEY,
     ci              NUMBER,
@@ -114,11 +90,7 @@ CREATE TABLE HIST_SUELDOS (
 );
 
 
--- ============================================================
--- PROCEDIMIENTOS ALMACENADOS
--- ============================================================
 
--- Procedimiento 1: Registrar un trabajador nuevo (persona + trabajador + telefono)
 CREATE OR REPLACE PROCEDURE registrar_trabajador(
     p_ci        IN NUMBER,
     p_nombre    IN VARCHAR2,
@@ -150,17 +122,11 @@ EXCEPTION
         DBMS_OUTPUT.PUT_LINE('Error al registrar el trabajador.');
 END;
 
--- Para probar:
--- BEGIN
---   registrar_trabajador(123, 'Juan', 'Perez', 'Lopez', TO_DATE('1995-04-10','YYYY-MM-DD'),
---                        'M', '08:00', '16:00', 3000, 70011122);
--- END;
 
 
--- Procedimiento 2: Modificar el sueldo de un trabajador (con historial)
 CREATE OR REPLACE PROCEDURE modificar_sueldo(
     p_ci         IN NUMBER,
-    p_porcentaje IN NUMBER  -- ej. 10 significa +10%
+    p_porcentaje IN NUMBER
 ) IS
     v_sueldo_actual TRABAJADOR.sueldo%TYPE;
     v_sueldo_nuevo  NUMBER;
@@ -187,18 +153,9 @@ EXCEPTION
         DBMS_OUTPUT.PUT_LINE('No existe un trabajador con ese CI.');
 END;
 
--- Para probar:
--- BEGIN
---   modificar_sueldo(123, 10);
--- END;
 
 
--- ============================================================
--- FUNCIONES ALMACENADAS
--- ============================================================
 
--- Listar el detalle de todos los ingresos del gimnasio 
--- (membresías, ventas de suplementos y sesiones) en un mes y año determinados
 
 CREATE OR REPLACE FUNCTION FN_GANANCIA_MEMBRESIAS(p_anio NUMBER, p_mes NUMBER)
 RETURN NUMBER IS
@@ -247,11 +204,8 @@ BEGIN
 END;
 
 
--- Para probar:
--- SELECT calcular_edad(123) AS edad FROM DUAL;
 
 
--- Funcion 2: Total de la planilla de sueldos
 CREATE OR REPLACE FUNCTION total_planilla_sueldos RETURN NUMBER IS
     v_total NUMBER;
 BEGIN
@@ -259,17 +213,9 @@ BEGIN
     RETURN v_total;
 END;
 
--- Para probar:
--- SELECT total_planilla_sueldos AS total FROM DUAL;
 
 
--- ============================================================
--- REPORTES (version simple con DBMS_OUTPUT, sin SYS_REFCURSOR)
--- Si despues los necesitas para Flask, se pueden convertir a
--- REF CURSOR, pero para practicar y entender la logica es mas claro asi.
--- ============================================================
 
--- Reporte 1: Masa salarial por turno (segun hora de entrada)
 DECLARE
     CURSOR c_turnos IS
         SELECT
@@ -301,11 +247,7 @@ BEGIN
     END LOOP;
 END;
 
--- Nota: esta version usa una tabla asociativa (INDEX BY) para acumular por turno,
--- que es una forma mas manual pero mas facil de seguir paso a paso que un GROUP BY
--- dentro de un REF CURSOR.
 
--- Reporte 2: Directorio telefonico (un registro por telefono)
 DECLARE
     CURSOR c_directorio IS
         SELECT pe.ci,
@@ -320,15 +262,9 @@ BEGIN
     END LOOP;
 END;
 
--- Nota: con JOIN normal, solo salen en el directorio las personas que
--- tienen al menos un telefono registrado.
 
 
--- ============================================================
--- CURSORES
--- ============================================================
 
--- Cursor 1: aplicar un bono del 5% a los trabajadores con sueldo bajo el promedio
 DECLARE
     CURSOR c_trabajadores IS
         SELECT ci, sueldo FROM TRABAJADOR;
@@ -355,11 +291,8 @@ BEGIN
     COMMIT;
 END;
 
--- Nota: se actualiza por CI (WHERE ci = reg.ci) en vez de WHERE CURRENT OF,
--- porque el cursor no lleva FOR UPDATE. Es la forma mas simple.
 
 
--- Cursor 2: personas sin telefono registrado
 DECLARE
     CURSOR c_sin_telefono IS
         SELECT pe.ci, pe.nombre, pe.paterno
@@ -375,11 +308,7 @@ BEGIN
 END;
 
 
--- ============================================================
--- TRIGGERS
--- ============================================================
 
--- Trigger 1: no permitir sueldo menor al salario minimo
 CREATE OR REPLACE TRIGGER trg_chk_sueldo_minimo
 BEFORE INSERT OR UPDATE OF sueldo ON TRABAJADOR
 FOR EACH ROW
@@ -391,7 +320,6 @@ BEGIN
     END IF;
 END;
 
--- Trigger 2: no permitir dejar en NULL la hora de entrada o salida
 CREATE TABLE AUDITORIA_HORARIO (
     id_auditoria NUMBER PRIMARY KEY,
     ci           NUMBER,
@@ -414,6 +342,5 @@ BEGIN
     VALUES (v_id_auditoria, :OLD.ci, :OLD.entrada, :NEW.entrada, :OLD.salida, :NEW.salida);
 END;
 
--- probar
 UPDATE TRABAJADOR SET entrada = '09:30' WHERE ci = 2001;
 SELECT * FROM AUDITORIA_HORARIO

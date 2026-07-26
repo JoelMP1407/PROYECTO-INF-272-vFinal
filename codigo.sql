@@ -198,12 +198,6 @@ Create table mantiene(
     CONSTRAINT mantiene_fk2 FOREIGN KEY (id_area) REFERENCES Area(id_area) enable
 );
 
--- ============================================================
--- Tabla de usuarios para el LOGIN de la aplicación Flask.
--- No confundir con los ROLES DE ORACLE (esos están en roles_oracle.sql):
--- esta tabla es la que usa la app para saber quién entra y con qué rol,
--- y así mostrar/permitir solo las opciones de su rol dentro de Flask.
--- ============================================================
 CREATE TABLE USUARIO (
     id_usuario NUMBER,
     ci NUMBER,
@@ -227,24 +221,39 @@ Create table asiste(
     CONSTRAINT asiste_fk2 FOREIGN KEY (ci) REFERENCES Cliente(ci) enable
 );
 
--- Cliente 2001 ya asiste a la actividad 1 -> le agregamos una segunda actividad distinta
 insert into asiste values(7,2,2001);
 
--- Cliente 2003 ya asiste a la actividad 3 -> le agregamos otra
 insert into asiste values(8,4,2003);
 
--- Cliente 2005 ya asiste a la actividad 1 -> le agregamos otra
 insert into asiste values(9,3,2005);
 
 Begin
--- Nueva persona (instructor sin actividades organizadas)
 insert into persona values(1011,'Rodrigo','Vargas','Salinas',to_date('14/06/1991','dd/mm/yyyy'),'M');
 
--- Debe existir en TRABAJADOR antes de poder ser INSTRUCTOR
 insert into trabajador values(1011,'14:00','06:00',3300);
 
--- Instructor sin registros en ORGANIZA
 insert into instructor values(1011,'Certificacion Internacional CrossFit',3);
 End;
 
 insert into organiza values(1002,1,to_date('01/08/2026','dd/mm/yyyy'),'09:00');
+
+Begin
+insert into persona values(2009,'Fernando','Castro','Rios',to_date('12/09/1997','dd/mm/yyyy'),'M');
+insert into cliente values(2009,null,1.72,73);
+End;
+
+BEGIN
+    SP_REGISTRAR_FICHA_CLIENTE(
+        2009, 1.70, 72, 1001, 
+        SYS.ODCIVARCHAR2LIST('Diabetes tipo 2', 'Hipertensión')
+    );
+END;
+
+begin
+insert into persona values(2012,'Raul','Choque','Vera',to_date('01/01/1990','dd/mm/yyyy'),'M');
+insert into persona values(2013,'Elena','Mora','Diaz',to_date('02/02/1991','dd/mm/yyyy'),'F');
+insert into persona values(2014,'Tomas','Rivas','Luna',to_date('03/03/1992','dd/mm/yyyy'),'M');
+insert into persona values(2015,'Gabriela','Soto','Paz',to_date('04/04/1993','dd/mm/yyyy'),'F');
+insert into persona values(2016,'Ivan','Mendez','Cruz',to_date('05/05/1994','dd/mm/yyyy'),'M');
+insert into persona values(2017,'Nadia','Flores','Sur',to_date('06/06/1995','dd/mm/yyyy'),'F');
+end;

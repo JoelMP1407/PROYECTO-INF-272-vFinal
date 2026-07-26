@@ -1,10 +1,3 @@
-# cambiar_password_admin.py
-# Actualiza la contraseña del usuario "admin" ya existente en la tabla USUARIO.
-#
-#   python cambiar_password_admin.py
-#
-# Si falla por bloqueo: cierra la app Flask (python app.py) y termina
-# terminales python colgadas (Ctrl+C). Luego vuelve a ejecutar.
 
 import sys
 
@@ -14,7 +7,7 @@ from werkzeug.security import generate_password_hash
 from config import DB_DSN, DB_PASSWORD, DB_USER
 
 USERNAME = "admin"
-NUEVA_PASSWORD = "A12%$%BGfdas"  # cámbiala aquí
+NUEVA_PASSWORD = "A12%$%BGfdas"
 TIMEOUT_MS = 15000
 
 

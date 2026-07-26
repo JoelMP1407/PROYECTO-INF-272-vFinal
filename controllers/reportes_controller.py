@@ -1,16 +1,3 @@
-# controllers/reportes_controller.py
-# Reportes gerenciales del gimnasio, en PDF (y Excel para casilleros):
-#
-# 1) Reporte de Ocupación de Casilleros:
-#    plano/lista de casilleros, estado de uso (Ocupado/Libre) y socio
-#    responsable. Disponible en PDF y Excel.
-#
-# 2) Agenda Diaria de Sesiones Personalizadas:
-#    detalle de horarios, montos y recepcionista que concretó el
-#    servicio, para una fecha dada. Disponible en PDF.
-#
-# Acceso: cualquier rol que tenga permiso "view" sobre la entidad
-# correspondiente (casillero / ofrece_sesion) según permissions.py.
 
 import io
 import re
@@ -27,7 +14,6 @@ from permissions import can
 reportes_bp = Blueprint("reportes", __name__, url_prefix="/reportes")
 
 
-# ---------- Seguridad ----------
 
 @reportes_bp.before_request
 def _require_login():
@@ -59,15 +45,6 @@ def _forbid_unless_role(*roles):
         abort(403)
 
 
-# =====================================================================
-# Catálogo maestro de reportes (para la pestaña "Reportes")
-# =====================================================================
-# Cada entrada describe un reporte disponible en el sistema y con qué
-# permiso se controla su visibilidad en el listado:
-#   - "entity": se reutiliza permissions.can(rol, entity, "view")
-#   - "roles": lista explícita de roles permitidos (para reportes que
-#              exponen datos de varios clientes/trabajadores a la vez,
-#              donde el permiso de la entidad no alcanza a filtrar bien)
 
 REPORTS = [
     {
@@ -218,9 +195,6 @@ def reportes_index():
     )
 
 
-# =====================================================================
-# 1) Reporte de Ocupación de Casilleros
-# =====================================================================
 
 def _query_casilleros():
     sql = """
@@ -281,9 +255,6 @@ def reporte_casilleros_excel():
     )
 
 
-# =====================================================================
-# 2) Agenda Diaria de Sesiones Personalizadas
-# =====================================================================
 
 def _query_sesiones(fecha):
     sql = """
@@ -331,9 +302,6 @@ def reporte_sesiones_pdf():
     )
 
 
-# =====================================================================
-# 3) Reporte de Expediente Clínico de Clientes
-# =====================================================================
 
 def _query_expediente_clinico(rol, ci_propio=None):
     sql = """
@@ -393,9 +361,6 @@ def reporte_expediente_clinico_pdf():
     )
 
 
-# =====================================================================
-# 4) Reporte de Carga de Trabajo de Instructores
-# =====================================================================
 
 def _query_carga_instructores():
     sql = """
@@ -435,9 +400,6 @@ def reporte_carga_instructores_excel():
     )
 
 
-# =====================================================================
-# 5) Reporte de Cierre Diario de Caja
-# =====================================================================
 
 def _query_cierre_caja(fecha):
     sql = """
@@ -524,9 +486,6 @@ def reporte_cierre_caja_excel():
     )
 
 
-# =====================================================================
-# 6) Reporte de Morosidad y Vencimientos
-# =====================================================================
 
 def _query_morosidad():
     sql = """
@@ -567,19 +526,14 @@ def reporte_morosidad_pdf():
     )
 
 
-# =====================================================================
-# 7) Reporte de Inventario Físico de Maquinaria
-# =====================================================================
-# Nota: el esquema no registra un campo de "estado" para cada máquina;
-# se asume "Operativa" para todas hasta que exista dicha columna.
 
 def _query_inventario_maquinaria():
     sql = """
-        SELECT m.ID_MAQUINA, m.NOMBRE, m.MARCA, m.MUSCULO_OBJETIVO,
-               a.DESCRIPCION AS AREA
-        FROM MAQUINA m
-        LEFT JOIN AREA a ON m.ID_AREA = a.ID_AREA
-        ORDER BY a.DESCRIPCION NULLS LAST, m.NOMBRE
+            SELECT m.ID_MAQUINA, m.NOMBRE, m.MARCA, m.MUSCULO_OBJETIVO,
+                a.DESCRIPCION AS AREA
+            FROM MAQUINA m
+            LEFT JOIN AREA a ON m.ID_AREA = a.ID_AREA
+            ORDER BY a.DESCRIPCION NULLS LAST, m.NOMBRE
     """
     _, rows, _ = db.run_query(sql)
     for r in rows:
@@ -608,9 +562,6 @@ def reporte_inventario_maquinaria_excel():
     )
 
 
-# =====================================================================
-# 8) Reporte de Asignación y Equipamiento de Mantenimiento
-# =====================================================================
 
 def _query_mantenimiento_asignacion():
     sql = """
@@ -652,9 +603,6 @@ def reporte_mantenimiento_asignacion_pdf():
     )
 
 
-# =====================================================================
-# 9) Reporte de Planilla de Asistencia a Clases
-# =====================================================================
 
 def _query_asistencia_clases(id_actividad=None):
     sql = """
@@ -705,9 +653,6 @@ def reporte_asistencia_clases_pdf():
     )
 
 
-# =====================================================================
-# 10) Reporte Estadístico de Concurrencia a Actividades
-# =====================================================================
 
 def _query_concurrencia_actividades():
     sql = """
@@ -750,9 +695,6 @@ def reporte_concurrencia_actividades_excel():
     )
 
 
-# =====================================================================
-# 11) Reporte de Ventas de la Tienda
-# =====================================================================
 
 def _query_ventas_tienda(fecha=None):
     sql = """
@@ -813,9 +755,6 @@ def reporte_ventas_tienda_excel():
     )
 
 
-# =====================================================================
-# 12) Catálogo Oficial de Productos y Precios
-# =====================================================================
 
 def _query_catalogo_productos():
     sql = "SELECT ID_SUPLEMENTO, NOMBRE, PESO, PRECIO FROM SUPLEMENTO ORDER BY NOMBRE"
@@ -844,9 +783,6 @@ def reporte_catalogo_productos_pdf():
     )
 
 
-# =====================================================================
-# 13) Reporte de Masa Salarial por Turno (según hora de entrada)
-# =====================================================================
 
 ORDEN_TURNOS = ["Mañana", "Tarde", "Noche", "Sin turno definido"]
 
@@ -890,7 +826,6 @@ def _query_masa_salarial():
         resumen[r["TURNO"]]["NUM_TRABAJADORES"] += 1
         resumen[r["TURNO"]]["MASA_SALARIAL"] += sueldo
 
-    # Ordenar el detalle por turno (en el orden fijo) y luego por nombre.
     rows.sort(key=lambda r: (ORDEN_TURNOS.index(r["TURNO"]), r["TRABAJADOR"]))
     resumen_list = [resumen[t] for t in ORDEN_TURNOS if resumen[t]["NUM_TRABAJADORES"] > 0]
     return resumen_list, rows
@@ -932,9 +867,6 @@ def reporte_masa_salarial_excel():
     )
 
 
-# =====================================================================
-# 14) Directorio Telefónico (un registro por teléfono)
-# =====================================================================
 
 def _query_directorio_telefonico():
     sql = """
@@ -984,9 +916,6 @@ def reporte_directorio_telefonico_excel():
     )
 
 
-# =====================================================================
-# Generadores de archivos (PDF con reportlab, Excel con openpyxl)
-# =====================================================================
 
 def _pdf_table_style():
     from reportlab.lib import colors
@@ -1133,7 +1062,6 @@ def _excel_autosize(ws):
         ws.column_dimensions[col[0].column_letter].width = min(max_len + 4, 60)
 
 
-# ---------- 3) Expediente Clínico de Clientes (PDF) ----------
 
 def _pdf_expediente_clinico(rows):
     from reportlab.lib.pagesizes import letter
@@ -1179,7 +1107,6 @@ def _pdf_expediente_clinico(rows):
     return buf
 
 
-# ---------- 4) Carga de Trabajo de Instructores (Excel) ----------
 
 def _excel_carga_instructores(rows):
     from openpyxl import Workbook
@@ -1196,7 +1123,6 @@ def _excel_carga_instructores(rows):
     return buf
 
 
-# ---------- 5) Cierre Diario de Caja (PDF/Excel) ----------
 
 def _pdf_cierre_caja(resumen, detalle, fecha):
     from reportlab.lib.pagesizes import letter
@@ -1273,7 +1199,6 @@ def _excel_cierre_caja(resumen, detalle, fecha):
     return buf
 
 
-# ---------- 6) Morosidad y Vencimientos (PDF) ----------
 
 def _pdf_morosidad(rows):
     from reportlab.lib.pagesizes import letter
@@ -1314,7 +1239,6 @@ def _pdf_morosidad(rows):
     return buf
 
 
-# ---------- 7) Inventario Físico de Maquinaria (Excel) ----------
 
 def _excel_inventario_maquinaria(rows):
     from openpyxl import Workbook
@@ -1331,7 +1255,6 @@ def _excel_inventario_maquinaria(rows):
     return buf
 
 
-# ---------- 8) Asignación y Equipamiento de Mantenimiento (PDF) ----------
 
 def _pdf_mantenimiento_asignacion(rows):
     from reportlab.lib.pagesizes import letter
@@ -1374,7 +1297,6 @@ def _pdf_mantenimiento_asignacion(rows):
     return buf
 
 
-# ---------- 9) Planilla de Asistencia a Clases (PDF) ----------
 
 def _pdf_asistencia_clases(rows):
     from reportlab.lib.pagesizes import letter
@@ -1395,7 +1317,6 @@ def _pdf_asistencia_clases(rows):
         Spacer(1, 0.5 * cm),
     ]
 
-    # Agrupar por actividad, cada una con su propia tabla y espacio de firma
     actividades = {}
     for r in rows:
         actividades.setdefault(r["ACTIVIDAD"], []).append(r)
@@ -1419,7 +1340,6 @@ def _pdf_asistencia_clases(rows):
     return buf
 
 
-# ---------- 10) Estadístico de Concurrencia a Actividades (Excel) ----------
 
 def _excel_concurrencia_actividades(rows):
     from openpyxl import Workbook
@@ -1439,7 +1359,6 @@ def _excel_concurrencia_actividades(rows):
     return buf
 
 
-# ---------- 11) Ventas de la Tienda (PDF/Excel) ----------
 
 def _pdf_ventas_tienda(rows, fecha):
     from reportlab.lib.pagesizes import letter
@@ -1505,7 +1424,6 @@ def _excel_ventas_tienda(rows):
     return buf
 
 
-# ---------- 12) Catálogo Oficial de Productos y Precios (PDF) ----------
 
 def _pdf_catalogo_productos(rows):
     from reportlab.lib.pagesizes import letter
@@ -1538,7 +1456,6 @@ def _pdf_catalogo_productos(rows):
     return buf
 
 
-# ---------- 13) Masa Salarial por Turno (PDF/Excel) ----------
 
 def _pdf_masa_salarial(resumen, detalle):
     from reportlab.lib.pagesizes import letter
@@ -1613,7 +1530,6 @@ def _excel_masa_salarial(resumen, detalle):
     return buf
 
 
-# ---------- 14) Directorio Telefónico (PDF/Excel) ----------
 
 def _pdf_directorio_telefonico(rows):
     from reportlab.lib.pagesizes import letter

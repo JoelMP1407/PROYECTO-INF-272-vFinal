@@ -1,8 +1,3 @@
-# auth.py
-# Utilidades de autenticación/autorización basadas en Flask session.
-# No usamos Flask-Login para mantener el proyecto simple y sin
-# dependencias nuevas: basta con la sesión de Flask que ya se usa
-# para los mensajes flash.
 
 from functools import wraps
 from flask import session, redirect, url_for, flash, abort

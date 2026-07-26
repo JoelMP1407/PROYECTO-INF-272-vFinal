@@ -1,15 +1,3 @@
-# controllers/crud_controller.py
-# Controlador (Blueprint) con la lógica de rutas para el CRUD genérico.
-# Sirve a las entidades definidas en models/entities.py sin necesitar
-# un controlador por cada tabla.
-#
-# Control de acceso por rol:
-# - Todas las rutas de este blueprint exigen sesión iniciada (login).
-# - Cada acción (ver/crear/editar/borrar) se valida contra permissions.py
-#   según el rol del usuario logueado (ADMIN, INSTRUCTOR, RECEPCIONISTA,
-#   MANTENIMIENTO, CLIENTE).
-# - El rol CLIENTE, además, solo ve SUS PROPIAS filas en las entidades
-#   marcadas en permissions.OWNER_COLUMN (filtro por CI en el SQL).
 
 from datetime import datetime
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
@@ -22,10 +10,9 @@ from permissions import can, allowed_entities, owner_column_for
 
 crud_bp = Blueprint("crud", __name__)
 
-PK_SEP = "~"  # separador para claves primarias compuestas en la URL
+PK_SEP = "~"
 
 
-# ---------- Seguridad: exigir login en TODO el blueprint ----------
 
 @crud_bp.before_request
 def _require_login():
@@ -44,7 +31,6 @@ def _forbid_unless(entity_key, action):
         abort(403)
 
 
-# ---------- Helpers internos del controlador ----------
 
 def pk_to_str(values):
     return PK_SEP.join(str(v) for v in values)
@@ -70,7 +56,7 @@ def parse_value(raw, col):
             return int(raw)
         except ValueError:
             return raw
-    return raw  # text / select / password
+    return raw
 
 
 def build_fk_options(col):
@@ -117,7 +103,6 @@ def _permissions_for_template(entity_key):
     }
 
 
-# ---------- Rutas ----------
 
 @crud_bp.route("/")
 def index():
@@ -172,7 +157,6 @@ def new_entity(entity_key):
         try:
             data = _prepare_usuario_data(entity_key, data, is_edit=False)
 
-            # Generar IDs automáticos (surrogados) que no vienen del formulario
             for col in entity["columns"]:
                 if col.get("auto"):
                     data[col["name"]] = db.next_id(entity["table"], col["name"])
@@ -214,7 +198,7 @@ def edit_entity(entity_key, pk_str):
         data = {}
         for col in entity["columns"]:
             if col.get("pk"):
-                continue  # la PK no se edita
+                continue
             raw = request.form.get(col["name"], "")
             data[col["name"]] = parse_value(raw, col)
 

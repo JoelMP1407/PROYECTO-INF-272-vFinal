@@ -1,5 +1,3 @@
-# models/db.py
-# Conexión a Oracle y funciones genéricas de acceso a datos (CRUD dinámico)
 
 import oracledb
 from config import DB_USER, DB_PASSWORD, DB_DSN

@@ -1,6 +1,3 @@
-# app.py
-# Punto de entrada de la aplicación. Crea la app Flask y registra
-# los Blueprints: autenticación (login/logout) y el CRUD genérico.
 
 from flask import Flask, session
 from config import SECRET_KEY
@@ -18,8 +15,6 @@ def create_app():
 
     @app.context_processor
     def inject_current_user():
-        # Deja "current_user" disponible en todos los templates
-        # (usado por base.html para mostrar usuario/rol y el botón salir).
         return {"current_user": session.get("user")}
 
     return app

@@ -1,7 +1,3 @@
-# controllers/auth_controller.py
-# Blueprint con la ventana de login y el logout.
-# Usa la tabla USUARIO (ver models/entities.py -> "usuario" y codigo.sql)
-# y compara contraseñas con hash (werkzeug), nunca en texto plano.
 
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash
 from werkzeug.security import check_password_hash
@@ -13,7 +9,6 @@ auth_bp = Blueprint("auth", __name__)
 
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
-    # Si ya hay sesión iniciada, no tiene sentido ver el login de nuevo.
     if session.get("user"):
         return redirect(url_for("crud.index"))
 

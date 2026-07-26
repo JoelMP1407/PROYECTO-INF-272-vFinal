@@ -1,22 +1,8 @@
-# seed_usuarios.py
-# Crea usuarios iniciales en la tabla USUARIO con la contraseña ya
-# hasheada (nunca se guarda en texto plano). Ejecutar UNA vez, después
-# de correr codigo.sql, con:
-#
-#   python seed_usuarios.py
-#
-# Puedes editar la lista USUARIOS_INICIALES de más abajo antes de
-# ejecutarlo, o volver a llamar crear_usuario(...) para agregar más.
 
 from werkzeug.security import generate_password_hash
 from models import db
 
-# Si el usuario representa a un empleado/cliente ya cargado en PERSONA,
-# pon su CI aquí (respeta la FK). Si es una cuenta "de sistema" sin
-# persona asociada (p. ej. el admin), deja ci=None.
 USUARIOS_INICIALES = [
-    # (ci, username, password, rol)
-    # (None, "admin", "A12%$%BGfdas", "ADMIN"),
     (None, "instructor1", "AUSH16$%21d3", "INSTRUCTOR"),
     (None, "recepcionista1", "dasjiYD628$%", "RECEPCIONISTA"),
     (None, "mantenimiento1", "uh(aUIH123ed", "MANTENIMIENTO"),

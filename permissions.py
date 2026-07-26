@@ -1,13 +1,3 @@
-# permissions.py
-# Matriz de permisos por rol para el sistema del gimnasio.
-#
-# Cada rol tiene un diccionario {entity_key: {acciones permitidas}}.
-# Acciones posibles: "view", "create", "edit", "delete".
-# El rol "ADMIN" usa la clave especial "*" -> significa "todas las entidades".
-#
-# OWNER_COLUMN indica, para el rol CLIENTE, qué columna de cada tabla
-# identifica al "dueño" del registro (su propio CI). Así, un cliente
-# que entra al sistema solo ve SUS propias filas, no las de los demás.
 
 ALL_ACTIONS = {"view", "create", "edit", "delete"}
 RW = {"view", "create", "edit", "delete"}
@@ -18,11 +8,9 @@ ROLES = ["ADMIN", "INSTRUCTOR", "RECEPCIONISTA", "MANTENIMIENTO", "CLIENTE"]
 PERMISSIONS = {
 
     "ADMIN": {
-        "*": ALL_ACTIONS,  # acceso total a todas las entidades, incluida "usuario"
+        "*": ALL_ACTIONS,
     },
 
-    # Entrenador: gestiona actividades/clases y asistencia; puede ver a
-    # sus clientes y editar su propio perfil de instructor.
     "INSTRUCTOR": {
         "instructor": {"view", "edit"},
         "cliente": RO,
@@ -33,8 +21,6 @@ PERMISSIONS = {
         "asiste": RW,
     },
 
-    # Recepcionista: atiende a los clientes en mostrador (altas, membresías,
-    # pagos, casilleros, venta de suplementos, sesiones).
     "RECEPCIONISTA": {
         "persona": RW,
         "fono_persona": RW,
@@ -52,7 +38,6 @@ PERMISSIONS = {
         "instructor": RO,
     },
 
-    # Mantenimiento: administra materiales y el mantenimiento de áreas/máquinas.
     "MANTENIMIENTO": {
         "material_mantenimiento": RW,
         "mantiene": RW,
@@ -60,8 +45,6 @@ PERMISSIONS = {
         "maquina": RO,
     },
 
-    # Cliente: solo lectura, y únicamente de SUS propios registros
-    # (ver OWNER_COLUMN), más catálogos generales de solo consulta.
     "CLIENTE": {
         "persona": RO,
         "cliente": RO,
@@ -79,10 +62,6 @@ PERMISSIONS = {
     },
 }
 
-# Columna que identifica al cliente dueño del registro, usada para filtrar
-# filas cuando el rol es CLIENTE. Las entidades que no aparecen aquí (p.ej.
-# membresia, suplemento, actividad, area, maquina) se muestran sin filtrar
-# porque son catálogos generales, no datos privados de un cliente.
 OWNER_COLUMN = {
     "persona": "CI",
     "cliente": "CI",

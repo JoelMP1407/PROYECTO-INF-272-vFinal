@@ -11,7 +11,7 @@ def create_app():
     db.init_app(app)
 
     with app.app_context():
-        from app import models  # registra todos los modelos en el metadata
+        from app import models
 
     from app.routes import main
     app.register_blueprint(main)

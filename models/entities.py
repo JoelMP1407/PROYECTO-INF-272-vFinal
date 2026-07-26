@@ -1,25 +1,3 @@
-# models/entities.py
-# Definición declarativa de cada entidad del esquema del gimnasio.
-# Esto alimenta un controlador CRUD genérico (una sola vista/lógica
-# para todas las tablas) en lugar de repetir código por cada una.
-#
-# Estructura de cada columna:
-#   name      -> nombre real de la columna en Oracle
-#   label     -> etiqueta legible para mostrar en HTML
-#   type      -> 'number' | 'text' | 'date' | 'select' | 'fk'
-#   pk        -> True si forma parte de la clave primaria
-#   auto      -> True si el sistema genera el valor (id surrogado, MAX+1)
-#   required  -> True si es NOT NULL
-#   options   -> lista de valores válidos (para type='select')
-#   ref       -> clave de la entidad referenciada (para type='fk')
-#
-# Cada entidad además define:
-#   table     -> nombre real de la tabla en Oracle
-#   label     -> nombre humano singular
-#   plural    -> nombre humano plural (para menús/listas)
-#   pk        -> lista de columnas que forman la clave primaria
-#   display   -> columnas (aparte de la PK) usadas para mostrar la fila
-#                de forma legible en los <select> de FK
 
 ENTITIES = {
 
